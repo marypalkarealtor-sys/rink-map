@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Brantford & Brant County Outdoor Ice Rinks</title>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+
+    .controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 8px 12px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      font-size: 14px;
+    }
+
+    .controls h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+    }
+
+    .legend-dot.open {
+      background: #1976d2; /* blue */
+    }
+
+    .legend-dot.closed {
+      background: #777; /* grey */
+    }
+
+    /* Skate marker styling (Leaflet divIcon) */
+    .skate-marker {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 999px;
+      width: 28px;
+      height: 28px;
+      color: #ffffff;
+      font-size: 16px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .skate-marker.skate-open {
+      background: #1976d2; /* blue */
+    }
+
+    .skate-marker.skate-closed {
+      background: #777777; /* grey */
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <h2>Outdoor Ice Rinks</h2>
+    <div class="legend-item">
+      <span class="legend-dot open"></span> <span>Open</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot closed"></span> <span>Closed</span>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    // Create the map, roughly centred on Brantford
+    const map = L.map('map').setView([43.15, -80.27], 11);
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Custom skate icons (blue = open, grey = closed)
+    const openSkateIcon = L.divIcon({
+      className: 'skate-marker skate-open',
+      html: '⛸️',
+      iconSize: [28, 28],
+      iconAnchor: [14, 28],
+      popupAnchor: [0, -26]
+    });
+
+    const closedSkateIcon = L.divIcon({
+      className: 'skate-marker skate-closed',
+      html: '⛸️',
+      iconSize: [28, 28],
+      iconAnchor: [14, 28],
+      popupAnchor: [0, -26]
+    });
+
+    // Rink data
+    const rinks = [
+      // --- County of Brant ---
+      {
+        name: "Axton Park",
+        address: "57 Schuyler St., Paris",
+        status: "open",
+        lat: 43.21187488005814,
+        lng: -80.4065361187244
+      },
+      {
+        name: "Paris Optimist Park",
+        address: "3 Catherine St., Paris",
+        status: "closed",
+        lat: 43.187140495895115,
+        lng: -80.37146890696108
+      },
+      {
+        name: "Syl Apps Community Centre",
+        address: "51 William St., Paris",
+        status: "closed",
+        lat: 43.19442211393346,
+        lng: -80.3811320033691
+      },
+      {
+        name: "Sunny Hill Park",
+        address: "87 Sunnyside Dr., St. George",
+        status: "closed",
+        lat: 43.25262708454773,
+        lng: -80.2544316456938
+      },
+      {
+        name: "Mt. Pleasant Park",
+        address: "555 Burtch Rd., Mt. Pleasant",
+        status: "closed",
+        lat: 43.079029564317466,
+        lng: -80.31684696104762
+      },
+
+      // --- Brantford parks (marked open by default – change if needed) ---
+      {
+        name: "Andrew Pate Park",
+        address: "85 Viscount Rd., Brantford",
+        status: "open",
+        lat: 43.19077501502692,
+        lng: -80.2466283843203
+      },
+      {
+        name: "Anne Good Park",
+        address: "50 Allensgate Dr., Brantford",
+        status: "open",
+        lat: 43.17668367102544,
+        lng: -80.29883884543555
+      },
+      {
+        name: "Brier Park",
+        address: "45 Winding Way, Brantford",
+        status: "open",
+        lat: 43.178363389166314,
+        lng: -80.25396073220608
+      },
+      {
+        name: "Cedarland Park",
+        address: "160 Ashgrove Ave., Brantford",
+        status: "open",
+        lat: 43.18449625892336,
+        lng: -80.26029868596822
+      },
+      {
+        name: "Centennial Park",
+        address: "39 Ellenson Dr., Brantford",
+        status: "open",
+        lat: 43.17518649974988,
+        lng: -80.2651816726817
+      },
+      {
+        name: "Charlie Ward Park",
+        address: "220 Darling St., Brantford",
+        status: "open",
+        lat: 43.14173155421429,
+        lng: -80.25441286104416
+      },
+      {
+        name: "Cityview Park",
+        address: "184 Terrace Hill St., Brantford",
+        status: "open",
+        lat: 43.151283238379975,
+        lng: -80.27362684358451
+      },
+      {
+        name: "Devon Down Park",
+        address: "70 Abigail Ave., Brantford",
+        status: "open",
+        lat: 43.155955690398756,
+        lng: -80.2791660031088
+      },
+      {
+        name: "Donegal Park",
+        address: "70 Donegal Dr., Brantford",
+        status: "open",
+        lat: 43.128889677549516,
+        lng: -80.29732083493062
+      },
+      {
+        name: "Grandwoodlands Park",
+        address: "20 Baxter St., Brantford",
+        status: "open",
+        lat: 43.168769221461744,
+        lng: -80.25339949437098
+      },
+      {
+        name: "Greenbrier Park",
+        address: "3 Scotia Ave., Brantford",
+        status: "open",
+        lat: 43.18000496584317,
+        lng: -80.27216216104199
+      },
+      {
+        name: "Iroquois Park",
+        address: "19 Iroquois St., Brantford",
+        status: "open",
+        lat: 43.138419946575226,
+        lng: -80.246150588028
+      },
+      {
+        name: "James Hillier / Hillier Heights",
+        address: "62 Queensway Dr., Brantford",
+        status: "open",
+        lat: 43.16153464522264,
+        lng: -80.2819974187152
+      },
+      {
+        name: "Lincoln Square",
+        address: "47 Lincoln Ave., Brantford",
+        status: "open",
+        lat: 43.14906991426779,
+        lng: -80.28942500892887
+      },
+      {
+        name: "Lynden Hills Park",
+        address: "363 Brantwood Park Rd., Brantford",
+        status: "open",
+        lat: 43.18003814034964,
+        lng: -80.22545723278932
+      },
+      {
+        name: "Mohawk Park",
+        address: "51 Lynnwood Dr. (off Forest Rd.), Brantford",
+        status: "open",
+        lat: 43.13778413299978,
+        lng: -80.23299833068847
+      },
+      {
+        name: "Moose Park",
+        address: "40 Webling St., Brantford",
+        status: "open",
+        lat: 43.12801456613362,
+        lng: -80.25026481686459
+      },
+      {
+        name: "Pleasant Ridge Park",
+        address: "20 Elderwood Ave., Brantford",
+        status: "open",
+        lat: 43.132459941234565,
+        lng: -80.3017781
+      },
+      {
+        name: "Prince Charles Park",
+        address: "77 Herbert St., Brantford",
+        status: "open",
+        lat: 43.16231421010841,
+        lng: -80.25949640337092
+      },
+      {
+        name: "Seneca Park",
+        address: "2A Seneca Cresc., Brantford",
+        status: "open",
+        lat: 43.16868212132833,
+        lng: -80.29555364755085
+      },
+      {
+        name: "Spring Gardens Park",
+        address: "17 Dogwood Dr., Brantford",
+        status: "open",
+        lat: 43.16485168110437,
+        lng: -80.286860218715
+      },
+      {
+        name: "Tutela Park",
+        address: "160 Erie Ave., Brantford",
+        status: "open",
+        lat: 43.129425001302174,
+        lng: -80.25689735892999
+      },
+      {
+        name: "Westdale Park",
+        address: "24 Alexander Dr., Brantford",
+        status: "open",
+        lat: 43.14184711157642,
+        lng: -80.29388818802781
+      }
+    ];
+
+    const markers = [];
+
+    // Add markers to the map
+    rinks.forEach(rink => {
+      if (typeof rink.lat !== "number" || typeof rink.lng !== "number") return;
+
+      const icon = (rink.status && rink.status.toLowerCase() === "closed")
+        ? closedSkateIcon
+        : openSkateIcon;
+
+      const marker = L.marker([rink.lat, rink.lng], { icon })
+        .bindPopup(`
+          <strong>${rink.name}</strong><br />
+          ${rink.address}<br />
+          <em>Status: ${rink.status.toUpperCase()}</em>
+        `);
+
+      marker.addTo(map);
+      markers.push(marker);
+    });
+
+    // Fit map to all markers
+    if (markers.length) {
+      const group = L.featureGroup(markers);
+      map.fitBounds(group.getBounds().pad(0.2));
+    }
+  </script>
+</body>
+</html>
